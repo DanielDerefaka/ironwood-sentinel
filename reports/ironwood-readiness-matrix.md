@@ -24,9 +24,31 @@ Notes:
 - The Ironwood checks report "pre-activation" rather than failing: before block 3,428,143 an empty Ironwood commitment tree is correct behavior, not a defect. Distinguishing those two cases is most of the reason this tool exists.
 - One legacy default is gone: `mainnet.lightwalletd.com:9067` — the historical default endpoint still referenced in older wallet configs and docs — no longer resolves in DNS at all. Anything still pointed at it fails before Ironwood is even a factor.
 
-## After activation
+## After activation (height 3,428,145 — two blocks past the boundary)
 
-_(This section is filled from the post-activation scan, captured automatically as the chain crossed block 3,428,143.)_
+All five endpoints rescanned automatically as the chain crossed the activation height, within a 42-second window (14:09:54–14:10:36 UTC):
+
+| Endpoint | Branch = NU6.3 | Synced | Ironwood tree | Compact metadata |
+|---|---|---|---|---|
+| zec.rocks | PASS (37a5165b) | PASS | PASS | PASS — tree size 4 |
+| na.zec.rocks | PASS (37a5165b) | PASS | PASS | PASS — tree size 4 |
+| eu.zec.rocks | PASS (37a5165b) | PASS | PASS | PASS — tree size 4 |
+| ap.zec.rocks | PASS (37a5165b) | PASS | PASS | PASS — tree size 4 |
+| sa.zec.rocks | PASS (37a5165b) | WARN¹ | PASS | PASS — tree size 4 |
+
+¹ One block behind its own estimated tip at scan time; caught up on the next poll.
+
+What the crossing looked like from the outside:
+
+- The consensus branch flipped `5437f330 → 37a5165b` on every endpoint. The expected NU6.3 value had been observed on testnet beforehand, so the tool asserted the flip rather than just reporting it.
+- The Ironwood commitment tree went from absent to present, with a tree size of **4** — the first four notes ever added to the mainnet Ironwood pool, visible two blocks after the pool came into existence.
+- No endpoint served stale pre-activation data after the boundary. The zec.rocks fleet crossed cleanly.
+
+## Findings
+
+1. **The legacy default endpoint is dead.** `mainnet.lightwalletd.com:9067` no longer resolves in DNS, but it is still referenced in older wallet configurations and setup guides. Anything pointed at it fails regardless of Ironwood.
+2. **Regional sync lag is visible and transient.** Three of five endpoints briefly reported a block behind their own estimated tip pre-activation, and one did post-activation. Normal propagation, correctly distinguished from actual failure.
+3. **Server self-reporting worked.** Every endpoint advertised `NU6.3 @ 3428143` via `GetLightdInfo` before activation, which allowed activation-aware checks without hardcoded heights.
 
 ## Method
 
