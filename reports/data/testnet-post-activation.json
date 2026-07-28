@@ -1,0 +1,48 @@
+{
+  "target": "testnet.zec.rocks:443",
+  "ran_at": "2026-07-28T12:35:33.410085Z",
+  "results": [
+    {
+      "id": "endpoint.reach",
+      "title": "TCP reachability",
+      "status": "PASS",
+      "detail": "connected to 66.241.124.102:443"
+    },
+    {
+      "id": "endpoint.tls",
+      "title": "TLS handshake (ALPN h2)",
+      "status": "PASS",
+      "detail": "TLS OK, ALPN negotiated h2"
+    },
+    {
+      "id": "endpoint.lightd_info",
+      "title": "GetLightdInfo (vendor, version, chain)",
+      "status": "PASS",
+      "detail": "ECC LightWalletD v0.5.1 | chain=test | branch=37a5165b | height=4210990"
+    },
+    {
+      "id": "endpoint.sync",
+      "title": "Synced to chain tip",
+      "status": "PASS",
+      "detail": "at tip 4210990"
+    },
+    {
+      "id": "endpoint.version_floor",
+      "title": "Server version meets Ironwood floor",
+      "status": "PASS",
+      "detail": "lightwalletd v0.5.1 >= 0.5"
+    },
+    {
+      "id": "endpoint.ironwood_tree",
+      "title": "Ironwood commitment tree served",
+      "status": "PASS",
+      "detail": "ironwoodTree present at height 4210990"
+    },
+    {
+      "id": "endpoint.compact_ironwood",
+      "title": "Compact blocks carry Ironwood metadata",
+      "status": "PASS",
+      "detail": "height 4210990 | ironwood tree size 10966"
+    }
+  ]
+}

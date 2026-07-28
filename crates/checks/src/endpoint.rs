@@ -156,11 +156,12 @@ pub async fn run_all(target: &str) -> Vec<CheckResult> {
 
     let (info_result, info) = probe.check_lightd_info().await;
     out.push(info_result);
+    let activation = crate::grpc::GrpcProbe::activation_height(info.as_ref());
     if let Some(info) = &info {
         out.push(crate::grpc::GrpcProbe::check_sync(info));
         out.push(crate::grpc::GrpcProbe::check_version_floor(info));
+        out.push(crate::grpc::GrpcProbe::check_branch_nu63(info, activation));
     }
-    let activation = crate::grpc::GrpcProbe::activation_height(info.as_ref());
     out.push(probe.check_ironwood_tree(activation).await);
     out.push(probe.check_compact_ironwood(activation).await);
     out

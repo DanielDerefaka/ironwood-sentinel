@@ -3,6 +3,9 @@
 //! All calls are read-only. Nothing here signs, sends, or sees key material.
 
 pub mod walletrpc {
+    // Generated from the vendored lightwalletd protos; lints don't apply to
+    // code we don't author.
+    #![allow(clippy::all, clippy::pedantic, clippy::doc_overindented_list_items)]
     tonic::include_proto!("cash.z.wallet.sdk.rpc");
 }
 
@@ -129,6 +132,39 @@ impl GrpcProbe {
             TITLE,
             format!("unknown vendor '{}' — no version floor on record", info.vendor),
         )
+    }
+
+    /// endpoint.branch_nu63 — post-activation, the consensus branch id must be
+    /// NU6.3's. Value observed on testnet.zec.rocks after testnet activation
+    /// (July 19, 2026); mainnet is expected to report the same id once past
+    /// the activation height.
+    pub fn check_branch_nu63(info: &walletrpc::LightdInfo, activation: u64) -> CheckResult {
+        const ID: &str = "endpoint.branch_nu63";
+        const TITLE: &str = "Consensus branch is NU6.3";
+        const NU63_BRANCH_ID: &str = "37a5165b";
+
+        if info.block_height < activation {
+            return CheckResult::skip(
+                ID,
+                TITLE,
+                format!(
+                    "pre-activation (current branch {}, NU6.3 expected after height {})",
+                    info.consensus_branch_id, activation
+                ),
+            );
+        }
+        if info.consensus_branch_id.to_lowercase() == NU63_BRANCH_ID {
+            CheckResult::pass(ID, TITLE, format!("branch {}", info.consensus_branch_id))
+        } else {
+            CheckResult::fail(
+                ID,
+                TITLE,
+                format!(
+                    "branch {} at height {} — expected NU6.3 ({})",
+                    info.consensus_branch_id, info.block_height, NU63_BRANCH_ID
+                ),
+            )
+        }
     }
 
     /// endpoint.ironwood_tree — the server serves Ironwood commitment-tree state.
