@@ -5,6 +5,7 @@
 //! send funds. Endpoint checks are read-only and low-volume.
 
 pub mod endpoint;
+pub mod grpc;
 
 use serde::Serialize;
 

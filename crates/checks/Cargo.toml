@@ -12,3 +12,8 @@ tokio.workspace = true
 tokio-rustls = "0.26"
 rustls = { version = "0.23", features = ["ring"] }
 webpki-roots = "0.26"
+tonic = { version = "0.12", features = ["tls", "tls-webpki-roots"] }
+prost = "0.13"
+
+[build-dependencies]
+tonic-build = "0.12"

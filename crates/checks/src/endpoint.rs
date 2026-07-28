@@ -126,21 +126,42 @@ pub async fn run_all(target: &str) -> Vec<CheckResult> {
     let mut out = Vec::new();
     out.push(check_reach(target).await);
     out.push(check_tls(target).await);
-    // Remaining checks land with the tonic/gRPC client:
-    out.push(CheckResult::skip(
-        "endpoint.lightd_info",
-        "GetLightdInfo (version, chain, branch id)",
-        "not yet implemented — requires gRPC client",
-    ));
-    out.push(CheckResult::skip(
-        "endpoint.branch_nu63",
-        "Consensus branch is NU6.3 (Ironwood)",
-        "not yet implemented — requires gRPC client",
-    ));
-    out.push(CheckResult::skip(
-        "endpoint.compact_ironwood",
-        "Compact blocks carry Ironwood fields",
-        "not yet implemented — requires gRPC client",
-    ));
+
+    // If transport is down, skip the gRPC layer with a clear reason.
+    if out.iter().any(|r| r.status == crate::Status::Fail) {
+        for (id, title) in [
+            ("endpoint.lightd_info", "GetLightdInfo (vendor, version, chain)"),
+            ("endpoint.sync", "Synced to chain tip"),
+            ("endpoint.version_floor", "Server version meets Ironwood floor"),
+            ("endpoint.ironwood_tree", "Ironwood commitment tree served"),
+            ("endpoint.compact_ironwood", "Compact blocks carry Ironwood metadata"),
+        ] {
+            out.push(CheckResult::skip(id, title, "transport checks failed"));
+        }
+        return out;
+    }
+
+    let (host, port) = host_port(target);
+    let mut probe = match crate::grpc::GrpcProbe::connect(&host, port).await {
+        Ok(p) => p,
+        Err(e) => {
+            out.push(CheckResult::fail(
+                "endpoint.grpc_connect",
+                "gRPC channel established",
+                e,
+            ));
+            return out;
+        }
+    };
+
+    let (info_result, info) = probe.check_lightd_info().await;
+    out.push(info_result);
+    if let Some(info) = &info {
+        out.push(crate::grpc::GrpcProbe::check_sync(info));
+        out.push(crate::grpc::GrpcProbe::check_version_floor(info));
+    }
+    let activation = crate::grpc::GrpcProbe::activation_height(info.as_ref());
+    out.push(probe.check_ironwood_tree(activation).await);
+    out.push(probe.check_compact_ironwood(activation).await);
     out
 }
