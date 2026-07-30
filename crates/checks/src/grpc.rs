@@ -89,20 +89,37 @@ impl GrpcProbe {
     }
 
     /// endpoint.sync — the server is at its own estimated chain tip.
+    ///
+    /// `estimatedHeight` is a time-derived estimate of where the tip *should* be,
+    /// so on a perfectly healthy server it routinely sits one or two blocks ahead
+    /// of the last block actually seen: a block is due but has not propagated yet.
+    /// Treating any difference as a warning false-positives on every healthy
+    /// endpoint (observed across seven independent servers), so allow a tolerance.
     pub fn check_sync(info: &walletrpc::LightdInfo) -> CheckResult {
         const ID: &str = "endpoint.sync";
         const TITLE: &str = "Synced to chain tip";
+        /// Blocks of lag that are indistinguishable from normal propagation.
+        const TOLERANCE: u64 = 3;
+        /// Beyond this the server is genuinely behind (~10 blocks is ~12 minutes).
+        const STALE: u64 = 10;
 
         if info.estimated_height > info.block_height {
             let lag = info.estimated_height - info.block_height;
-            if lag > 10 {
+            if lag > STALE {
                 return CheckResult::fail(
                     ID,
                     TITLE,
                     format!("{} blocks behind estimated tip {}", lag, info.estimated_height),
                 );
             }
-            return CheckResult::warn(ID, TITLE, format!("{lag} blocks behind estimated tip"));
+            if lag > TOLERANCE {
+                return CheckResult::warn(ID, TITLE, format!("{lag} blocks behind estimated tip"));
+            }
+            return CheckResult::pass(
+                ID,
+                TITLE,
+                format!("at tip {} ({lag} within estimate tolerance)", info.block_height),
+            );
         }
         CheckResult::pass(ID, TITLE, format!("at tip {}", info.block_height))
     }
